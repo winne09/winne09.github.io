@@ -3,7 +3,7 @@
 // /sport-delay/, /teams/, /bewegungsrad/, /turnierplaner/, /sitzordnung/ und
 // /notensheet/ haben eigene Service Worker und werden hier bewusst nicht angefasst.
 // Bei jeder Änderung an der Startseite: CACHE-Version erhöhen.
-const CACHE = 'start-v1.1';
+const CACHE = 'start-v1.2';
 const FILES = [
   '/',
   '/index.html',
