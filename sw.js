@@ -1,9 +1,9 @@
 // Startseite – Offline-Speicher (Service Worker)
 // Kümmert sich NUR um die Dateien der Startseite. Die Apps unter
-// /sport-delay/, /teams/ und /bewegungsrad/ haben eigene Service Worker
-// und werden hier bewusst nicht angefasst.
+// /sport-delay/, /teams/, /bewegungsrad/, /turnierplaner/, /sitzordnung/ und
+// /notensheet/ haben eigene Service Worker und werden hier bewusst nicht angefasst.
 // Bei jeder Änderung an der Startseite: CACHE-Version erhöhen.
-const CACHE = 'start-v1.0';
+const CACHE = 'start-v1.1';
 const FILES = [
   '/',
   '/index.html',
