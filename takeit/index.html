@@ -2445,7 +2445,7 @@ async function denke(S,p,stufe,r){ const q=S.sp[p], g=q.g;
 // ===== Verbindung zwischen mehreren Handys =====
 // Kleiner MQTT-Client (Protokoll 3.1.1) ueber oeffentliche Vermittlungsserver. Alle Nachrichten sind mit einem
 // Schluessel aus dem Spielcode verschluesselt, der Server sieht nur Zeichensalat.
-const SERVER=self.TAKEIT_SERVER||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/'];
+const SERVER=self.TAKEIT_SERVER||['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/'];
 const enc=new TextEncoder(), dec=new TextDecoder();
 const mtext=s=>{ const b=enc.encode(s); return [b.length>>8,b.length&255,...b]; };
 const mlen=n=>{ const o=[]; do{ let b=n%128; n=Math.floor(n/128); if(n)b|=128; o.push(b); }while(n); return o; };
@@ -2685,9 +2685,12 @@ function hosten(alt){ const code=alt.code; leeren(); A.modus='host'; const H=A.h
       $('#los',e).onclick=()=>{ lebt(); starte(H.pl.map(p=>({name:p.name,ki:p.art==='ki'?p.stufe:0}))); };
       $('.gaeste',e).addEventListener('click',x=>{ const b=x.target.closest('button'); if(!b)return; const i=+b.dataset.i; if(b.dataset.w==='stufe')H.pl[i].stufe=H.pl[i].stufe%3+1; else { const p=H.pl[i]; H.pl.splice(i,1); if(p.cid)A.netz.sende(p.cid,{k:'zu'}); } H.sichern(); H.lobby(); bild(); }); }
     $('.gaeste',e).innerHTML=H.pl.map((p,i)=>`<li style="--pf:${FARBE[i]}"><i class="pkt"></i><span>${esc(p.name)}${i===0?' (dieses Handy)':''}</span>${p.art==='ki'?`<button type="button" data-w="stufe" data-i="${i}">${['','leicht','mittel','schwer'][p.stufe]}</button>`:''}${i?`<button type="button" data-w="x" data-i="${i}" aria-label="${esc(p.name)} entfernen">✕</button>`:''}</li>`).join(''); $('#kid',e).style.display=H.pl.length>=4?'none':''; $('#los',e).disabled=H.pl.length<2; $('#vst',e).textContent=A.netz?.online?(H.pl.length<2?'Warte auf Mitspieler …':'Alle da? Dann los.'):'Verbindung wird aufgebaut …'; };
-  A.netz=new Netz(code,'h',H.an,()=>{ bild(); if(A.S){ verbindung(); H.verteile(); } }); A.netz.start().catch(()=>melde('Die Verbindung braucht eine sichere Webseite (https)'));
+  A.netz=new Netz(code,'h',H.an,o=>{ netzDa(o); bild(); if(A.S){ verbindung(); H.verteile(); } }); A.netz.start().catch(()=>melde('Die Verbindung braucht eine sichere Webseite (https)')); netzHinweis();
   H.uhr=setInterval(()=>{ const a=A.da.join(); lebt(); if(!A.S)return; H.pl.forEach(p=>{ if(p.art==='gast')A.netz.sende(p.cid,{k:'puls',v:A.S.v,da:A.da}); }); if(a!==A.da.join())zeichne(false); },5000);
   if(alt.S){ A.S=alt.S; A.gezeigt=alt.S.nr; bauFeld(); wach(); lebt(); weiter(false); } else { H.sichern(); bild(); } }
+// Kommt nach 12 Sekunden keine Verbindung zustande, sagen warum das sein kann
+function netzHinweis(){ const n=A.netz; setTimeout(()=>{ if(A.netz===n&&n&&!n.online&&!blatt.open)zeigBlatt('Noch keine Verbindung','<p data-netz>Ich versuche es weiter. Manche WLANs, zum Beispiel in Schulen oder Hotels, sperren solche Verbindungen.</p><p><b>Tipp:</b> Schalte das WLAN kurz aus und spiel über mobile Daten.</p>','<button type="button" class="kn g" data-zu>Verstanden</button>'); },12000); }
+const netzDa=o=>{ if(o&&blatt.open&&$('[data-netz]',blatt))schliess(); };
 let warOn=true; function verbindung(){ const o=A.netz?.online; if(!o&&warOn)melde('Verbindung unterbrochen, ich versuche es weiter …'); if(o&&!warOn)melde('Wieder verbunden'); warOn=o; }
 // --- Gast ---
 function beitreten(code,name){ leeren(); A.modus='gast'; const alt=merk.lies('gast'), cid=alt&&alt.code===code?alt.cid:'g'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>(x%36).toString(36)).join(''); merk.setze('gast',{code,cid,name}); let host=0,dabei=false,schlange=[],takt=0; $('#app').innerHTML='';
@@ -2704,7 +2707,7 @@ function beitreten(code,name){ leeren(); A.modus='gast'; const alt=merk.lies('ga
     else if(m.k==='puls'){ if(String(m.da)!==String(A.da)){ A.da=m.da||[]; if(A.V)zeichne(false); } if(!A.V||(m.v!==A.V.v&&!schlange.length))G.hallo(); }
     else if(m.k==='nein'){ A.warte=false; melde(String(m.g)); } else if(m.k==='voll')warte('Die Partie ist schon voll','<p>Es können höchstens vier mitspielen.</p>'); else if(m.k==='zu'){ merk.setze('gast',null); warte('Die Partie wurde geschlossen'); }
     else if(m.k==='laeuft'&&!dabei){ const e=warte('Die Partie läuft schon',m.frei.length?'<p>Bist du eine dieser Personen? Dann übernimm deinen Platz wieder.</p>':'<p>Es ist kein Platz frei. War gerade jemand weg, versuch es in ein paar Sekunden noch einmal.</p>'); m.frei.forEach(f=>{ const b=el('<button type="button" class="kn g"></button>'); b.textContent='Ich bin '+f.n; b.onclick=()=>A.netz.sende('h',{k:'platz',c:cid,i:f.i}); $('.in',e).insertBefore(b,$('#zur',e)); }); } };
-  A.netz=new Netz(code,cid,an,o=>{ if(o)G.hallo(); if(A.V)verbindung(); }); A.netz.start().catch(()=>melde('Die Verbindung braucht eine sichere Webseite (https)'));
+  A.netz=new Netz(code,cid,an,o=>{ netzDa(o); if(o)G.hallo(); if(A.V)verbindung(); }); A.netz.start().catch(()=>melde('Die Verbindung braucht eine sichere Webseite (https)')); netzHinweis();
   let still=false; G.uhr=setInterval(()=>{ if(!A.netz)return; if(!dabei)G.hallo(); else A.netz.sende('h',{k:'puls',c:cid,v:A.V?.v}); if(A.warte&&A.letzteAktion&&Date.now()-A.letzteAktion.t>3500){ if(A.letzteAktion.n<4)G.sendeZug(); else { A.warte=false; if(A.V){zustaende();leiste();} melde('Der Zug kam nicht an. Versuch es noch einmal.'); } } const s=dabei&&Date.now()-host>17000; if(s!==still){ still=s; if(s)melde('Das Handy mit der Partie antwortet nicht. Ist es noch an?'); } },4000); }
 // --- Los ---
 document.documentElement.style.setProperty('--muster',`url("${muster('#F8F2E2',.055)}")`);
